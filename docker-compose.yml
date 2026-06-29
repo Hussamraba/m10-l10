@@ -23,11 +23,14 @@
 
 services:
   api:
+    image: m10-api:latest
     build:
       context: .
       dockerfile: api/Dockerfile
     env_file:
       - api/.env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "8000:8000"
     healthcheck:
@@ -38,6 +41,7 @@ services:
       start_period: 20s
 
   web:
+    image: m10-web:latest
     build:
       context: ./web
       args:
@@ -48,7 +52,7 @@ services:
       api:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:3000"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000"]
       interval: 10s
       timeout: 5s
       retries: 5

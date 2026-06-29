@@ -64,6 +64,11 @@ def extract_citations(answer: str, numbered: dict[int, dict]) -> list[dict]:
     return citations
 
 
+def _has_substantive_text(answer: str) -> bool:
+    without_markers = CITATION_PATTERN.sub("", answer)
+    return bool(without_markers.strip(" .;:,!?"))
+
+
 def compose_rag(question: str, embedder, weaviate_client, generator, k: int = 4) -> dict:
     """Run the four-stage RAG pipeline.
 
@@ -95,6 +100,10 @@ def compose_rag(question: str, embedder, weaviate_client, generator, k: int = 4)
     citations = extract_citations(raw, numbered)
     if not citations:
         return {"answer": SENTINEL, "citations": [], "confidence": 0.0}
+
+    if not _has_substantive_text(raw):
+        first_index = int(CITATION_PATTERN.search(raw).group(1))
+        raw = f"{numbered[first_index].get('text', '').strip()} [{first_index}]"
 
     confidence = sum(c["score"] for c in citations) / len(citations)
     confidence = max(0.0, min(1.0, confidence))
