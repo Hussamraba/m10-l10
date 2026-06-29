@@ -5,7 +5,6 @@
 # running externally (the learner started them via the M9/M8 Compose
 # stacks, or via `docker compose` in the Integration repo).
 #
-# TODO: author this file.
 # Required:
 # - service `api`: long-form build with `context: .` and `dockerfile:
 #   api/Dockerfile` (NOT `build: ./api` — see lab guide Task 5; the api
@@ -22,4 +21,39 @@
 #   so the page fetch resolves against `undefined`. ports 3000:3000;
 #   depends_on api with condition: service_healthy.
 
-services: {}
+services:
+  api:
+    image: m10-api:latest
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    env_file:
+      - api/.env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  web:
+    image: m10-web:latest
+    build:
+      context: ./web
+      args:
+        NEXT_PUBLIC_API_URL: "http://localhost:8000"
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
