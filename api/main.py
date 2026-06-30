@@ -99,7 +99,8 @@ async def lifespan(app: FastAPI):
     )
     try:
         app.state.weaviate_client = weaviate.Client(
-            os.environ.get("WEAVIATE_URL", "http://localhost:8080")
+            os.environ.get("WEAVIATE_URL", "http://localhost:8080"),
+            startup_period=1,
         )
     except Exception:
         app.state.weaviate_client = _UnavailableWeaviate()
